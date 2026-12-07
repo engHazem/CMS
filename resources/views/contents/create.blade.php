@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create Content</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <div class="mx-auto max-w-2xl px-4 py-12">
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Create Content</h1>
+                <p class="mt-1 text-sm text-slate-500">Add a new content item in English and Arabic.</p>
+            </div>
+            <a href="{{ route('contents.index') }}"
+               class="text-sm font-medium text-slate-600 transition hover:text-slate-900">
+                &larr; Back to list
+            </a>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+            <form action="{{ route('contents.store') }}" method="POST" class="space-y-6">
+                @csrf
+
+                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-slate-700">Name</label>
+                        <input
+                            type="text"
+                            id="name"
+                            name="name"
+                            value="{{ old('name') }}"
+                            placeholder="Enter name"
+                            class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                        >
+                        @error('name')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="name_ar" class="block text-sm font-medium text-slate-700">Name (Arabic)</label>
+                        <input
+                            type="text"
+                            id="name_ar"
+                            name="name_ar"
+                            dir="rtl"
+                            value="{{ old('name_ar') }}"
+                            placeholder="أدخل الاسم"
+                            class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                        >
+                        @error('name_ar')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div>
+                    <label for="description" class="block text-sm font-medium text-slate-700">Description</label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="3"
+                        placeholder="Enter description"
+                        class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                    >{{ old('description') }}</textarea>
+                    @error('description')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="description_ar" class="block text-sm font-medium text-slate-700">Description (Arabic)</label>
+                    <textarea
+                        id="description_ar"
+                        name="description_ar"
+                        dir="rtl"
+                        rows="3"
+                        placeholder="أدخل الوصف"
+                        class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                    >{{ old('description_ar') }}</textarea>
+                    @error('description_ar')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <fieldset>
+                    <legend class="block text-sm font-medium text-slate-700">Language</legend>
+                    <div class="mt-2 flex flex-wrap gap-3">
+                        @forelse ($languages as $language)
+                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/40 has-checked:border-indigo-600 has-checked:bg-indigo-50 has-checked:text-indigo-700">
+                                <input
+                                    type="radio"
+                                    name="language_id"
+                                    value="{{ $language->id }}"
+                                    @checked(old('language_id') == $language->id)
+                                    class="size-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                >
+                                <span>{{ $language->name }}</span>
+                            </label>
+                        @empty
+                            <p class="text-sm text-slate-500">No languages available yet.</p>
+                        @endforelse
+                    </div>
+                    @error('language_id')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </fieldset>
+
+                <div class="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+                    <a href="{{ route('contents.index') }}"
+                       class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+                        Cancel
+                    </a>
+                    <button
+                        type="submit"
+                        class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none"
+                    >
+                        Create
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
