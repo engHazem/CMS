@@ -97,7 +97,7 @@
                                     @checked(old('language_id') == $language->id)
                                     class="size-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 >
-                                <span>{{ $language->name }}</span>
+                                <span>{{ $language->name }}-{{ $language->name_ar }}</span>
                             </label>
                         @empty
                             <p class="text-sm text-slate-500">No languages available yet.</p>
