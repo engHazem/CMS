@@ -25,7 +25,7 @@
                 @method('PUT')
 
                 <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                    <div>
+                    <div id="name-field">
                         <label for="name" class="block text-sm font-medium text-slate-700">Name</label>
                         <input
                             type="text"
@@ -40,7 +40,7 @@
                         @enderror
                     </div>
 
-                    <div>
+                    <div id="name-ar-field">
                         <label for="name_ar" class="block text-sm font-medium text-slate-700">Name (Arabic)</label>
                         <input
                             type="text"
@@ -71,7 +71,7 @@
                     @enderror
                 </div>
 
-                <div>
+                <div id="description-ar-field">
                     <label for="description_ar" class="block text-sm font-medium text-slate-700">Description (Arabic)</label>
                     <textarea
                         id="description_ar"
@@ -95,6 +95,7 @@
                                     type="radio"
                                     name="language_id"
                                     value="{{ $language->id }}"
+                                    data-is-arabic="{{ strtolower((string) $language->name) === 'arabic' ? 'true' : 'false' }}"
                                     @checked(old('language_id', $content->language_id) == $language->id)
                                     class="size-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 >
@@ -108,6 +109,29 @@
                         <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                     @enderror
                 </fieldset>
+
+                <div id="arabic-book-field">
+                    <label for="translated_id" class="block text-sm font-medium text-slate-700">Original Arabic Book</label>
+                    <select
+                        id="translated_id"
+                        name="translated_id"
+                        dir="rtl"
+                        class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-2xs transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                    >
+                        <option value="">-- Select an Arabic book --</option>
+                        @foreach ($arabicBooks as $book)
+                            <option value="{{ $book->id }}" @selected(old('translated_id', $content->translated_id) == $book->id)>
+                                {{ $book->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @if ($arabicBooks->isEmpty())
+                        <p class="mt-1 text-xs text-slate-500">No Arabic books available yet. Create an Arabic book first.</p>
+                    @endif
+                    @error('translated_id')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
 
                 <div class="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
                     <a href="{{ route('contents.show', $content->id) }}"
@@ -124,5 +148,34 @@
             </form>
         </div>
     </div>
+
+    <script>
+        (() => {
+            const radios = document.querySelectorAll('input[name="language_id"]');
+            const nameField = document.getElementById('name-field');
+            const nameArField = document.getElementById('name-ar-field');
+            const nameArInput = document.getElementById('name_ar');
+            const descriptionArField = document.getElementById('description-ar-field');
+            const descriptionArInput = document.getElementById('description_ar');
+            const arabicBookField = document.getElementById('arabic-book-field');
+            const translatedSelect = document.getElementById('translated_id');
+
+            const syncArabicFields = () => {
+                const selected = document.querySelector('input[name="language_id"]:checked');
+                const isArabic = Boolean(selected && selected.dataset.isArabic === 'true');
+
+                nameField.classList.toggle('sm:col-span-2', isArabic);
+                nameArField.classList.toggle('hidden', isArabic);
+                nameArInput.disabled = isArabic;
+                descriptionArField.classList.toggle('hidden', isArabic);
+                descriptionArInput.disabled = isArabic;
+                arabicBookField.classList.toggle('hidden', isArabic);
+                translatedSelect.disabled = isArabic;
+            };
+
+            radios.forEach((radio) => radio.addEventListener('change', syncArabicFields));
+            syncArabicFields();
+        })();
+    </script>
 </body>
 </html>

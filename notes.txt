@@ -1,0 +1,4 @@
+To-Do
+
+[x] Make name_ar and description_ar nullable for Arabic books.
+[x] Change the translated_id link to a selection from the list of Arabic books.

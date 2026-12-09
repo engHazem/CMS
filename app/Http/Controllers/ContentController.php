@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ContentRequest;
 use App\Models\Content;
 use App\Models\Language;
+use Illuminate\Database\Eloquent\Collection;
 
 class ContentController extends Controller
 {
-
     public function index()
     {
         $languages = Language::withCount('contents')->get();
+
         return view('contents.index', ['languages' => $languages]);
     }
 
@@ -25,11 +26,18 @@ class ContentController extends Controller
             'content' => $content,
         ]);
     }
+
     public function create()
     {
         $languages = Language::all();
-        return view('contents.create', ['languages' => $languages]);
+        $arabicBooks = $this->arabicBooks();
+
+        return view('contents.create', [
+            'languages' => $languages,
+            'arabicBooks' => $arabicBooks,
+        ]);
     }
+
     public function show($id)
     {
         $content = Content::with('language')->findOrFail($id);
@@ -40,6 +48,7 @@ class ContentController extends Controller
             'translations' => $translations,
         ]);
     }
+
     public function show_translations($content_id)
     {
         $content = Content::findOrFail($content_id);
@@ -53,78 +62,59 @@ class ContentController extends Controller
             ->where('id', '!=', $content->id)
             ->get();
     }
+
     public function edit($id)
     {
         $content = Content::with('language')->findOrFail($id);
         $languages = Language::all();
         $translations = $this->show_translations($content->id);
+        $arabicBooks = $this->arabicBooks($content->id);
 
         return view('contents.edit', [
             'content' => $content,
             'languages' => $languages,
             'translations' => $translations,
+            'arabicBooks' => $arabicBooks,
         ]);
     }
 
     public function update(ContentRequest $request, $id)
     {
         $content = Content::findOrFail($id);
-        $languageName = Language::whereKey($request->language_id)->value('name');
+        $isArabic = $request->isArabicLanguage();
 
-        if (strtolower((string) $languageName) === 'arabic') {
-            $content->update([
-                ...$request->validated(),
-                'translated_id' => null,
-            ]);
-        } else {
-            $translatedId = $this->findArabicParentId($request->name_ar, $content->id);
-
-            if (! $translatedId) {
-                return back()
-                    ->withErrors(['name_ar' => 'No Arabic version exists with this Arabic name. Please create the Arabic version first.'])
-                    ->withInput();
-            }
-
-            $content->update([
-                ...$request->validated(),
-                'translated_id' => $translatedId,
-            ]);
-        }
+        $content->update([
+            ...$request->validated(),
+            'name_ar' => $isArabic ? null : $request->validated('name_ar'),
+            'description_ar' => $isArabic ? null : $request->validated('description_ar'),
+            'translated_id' => $isArabic ? null : $request->validated('translated_id'),
+        ]);
 
         return redirect()->route('contents.show', $content->id)->with('success', 'Content updated successfully');
     }
 
     public function store(ContentRequest $request)
     {
-        $languageName = Language::whereKey($request->language_id)->value('name');
+        $isArabic = $request->isArabicLanguage();
 
-        if (strtolower((string) $languageName) === 'arabic') {
-            Content::create([
-                ...$request->validated(),
-                'translated_id' => null,
-            ]);
-        } else {
-            $translatedId = $this->findArabicParentId($request->name_ar);
-
-            if (! $translatedId) {
-                return back()
-                    ->withErrors(['name_ar' => 'No Arabic version exists with this Arabic name. Please create the Arabic version first.'])
-                    ->withInput();
-            }
-
-            Content::create([
-                ...$request->validated(),
-                'translated_id' => $translatedId,
-            ]);
-        }
+        Content::create([
+            ...$request->validated(),
+            'name_ar' => $isArabic ? null : $request->validated('name_ar'),
+            'description_ar' => $isArabic ? null : $request->validated('description_ar'),
+            'translated_id' => $isArabic ? null : $request->validated('translated_id'),
+        ]);
 
         return redirect()->route('contents.index')->with('success', 'Content created successfully');
     }
 
-    private function findArabicParentId(string $nameAr, ?int $excludeId = null): ?int
+    /**
+     * Get the list of Arabic books available as translation parents.
+     *
+     * @return Collection<int, Content>
+     */
+    private function arabicBooks(?int $excludeId = null): Collection
     {
         return Content::query()
-            ->where('name_ar', $nameAr)
             ->whereNull('translated_id')
             ->whereHas('language', function ($query): void {
                 $query->whereRaw('LOWER(name) = ?', ['arabic']);
@@ -132,14 +122,15 @@ class ContentController extends Controller
             ->when($excludeId !== null, function ($query) use ($excludeId): void {
                 $query->where('id', '!=', $excludeId);
             })
-            ->value('id');
+            ->orderBy('name')
+            ->get();
     }
+
     public function destroy($id)
     {
         $content = Content::findOrFail($id);
         $content->delete();
+
         return redirect()->route('contents.index')->with('success', 'Content deleted successfully');
     }
-
-
 }
